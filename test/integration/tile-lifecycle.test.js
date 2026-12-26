@@ -1,3 +1,5 @@
+const { describe, beforeEach, afterEach, it } = require("node:test");
+const assert = require("node:assert/strict");
 describe("Status bar tile lifetime", () => {
   let bar, view;
 
@@ -5,7 +7,7 @@ describe("Status bar tile lifetime", () => {
     const pack = await lumine.packages.activatePackage("status-bar");
     bar = pack.mainModule.provideStatusBar().forWindow(lumine.workspace.getMainWindow());
     view = pack.mainModule.statusBar;
-    jasmine.attachToDOM(lumine.workspace.getElement());
+    globalThis.attachToDOM(lumine.workspace.getElement());
   });
 
   afterEach(async () => {
@@ -20,9 +22,9 @@ describe("Status bar tile lifetime", () => {
       const live = bar[`add${side}Tile`]({ item: second, priority: 3 });
       retired.destroy();
       retired.destroy();
-      expect(bar[`get${side}Tiles`]()).toEqual([live]);
-      expect(second.parentElement).toBe(view[`${side.toLowerCase()}Panel`]);
-      expect(second.classList.contains("status-bar-item")).toBe(true);
+      assert.deepEqual(bar[`get${side}Tiles`](), [live]);
+      assert.equal(second.parentElement, view[`${side.toLowerCase()}Panel`]);
+      assert.equal(second.classList.contains("status-bar-item"), true);
       live.destroy();
     });
   }
@@ -31,13 +33,13 @@ describe("Status bar tile lifetime", () => {
     const item = document.createElement("status-bar-tile");
     const old = bar.addLeftTile({ item, priority: 1 });
     old.destroy();
-    expect(old.stamp).toBeNull();
+    assert.equal(old.stamp, null);
     const replacement = bar.addLeftTile({ item, priority: 2 });
     old.destroy();
     await Promise.resolve();
-    expect(bar.getLeftTiles()).toEqual([replacement]);
-    expect(item.parentElement).toBe(view.leftPanel);
-    expect(item.classList.contains("status-bar-item")).toBe(true);
+    assert.deepEqual(bar.getLeftTiles(), [replacement]);
+    assert.equal(item.parentElement, view.leftPanel);
+    assert.equal(item.classList.contains("status-bar-item"), true);
     replacement.destroy();
   });
 
@@ -51,8 +53,8 @@ describe("Status bar tile lifetime", () => {
     view = pack.mainModule.statusBar;
     const replacement = bar.addLeftTile({ item, priority: 2 });
     old.destroy();
-    expect(item.parentElement).toBe(view.leftPanel);
-    expect(bar.getLeftTiles()).toEqual([replacement]);
+    assert.equal(item.parentElement, view.leftPanel);
+    assert.deepEqual(bar.getLeftTiles(), [replacement]);
     replacement.destroy();
   });
 });

@@ -1,12 +1,13 @@
+const { describe, beforeEach, afterEach, it } = require("node:test");
+const assert = require("node:assert/strict");
 describe("Status Bar owned tile teardown", () => {
   let service, subscription, oldTile, liveTile, item;
 
-  beforeEach(async () => {
-    jasmine.useRealClock();
+  beforeEach(async (t) => {
     for (const method of ["openExternal", "openPath", "showItemInFolder", "openApplication"])
-      spyOn(lumine.shell, method).and.resolveTo();
-    spyOn(lumine.application, "openWindow").and.resolveTo();
-    jasmine.attachToDOM(lumine.workspace.getElement());
+      t.mock.method(lumine.shell, method, async () => {});
+    t.mock.method(lumine.application, "openWindow", async () => {});
+    globalThis.attachToDOM(lumine.workspace.getElement());
     await lumine.packages.activatePackage("status-bar");
     subscription = lumine.packages.serviceHub.consume("status-bar", "^2.0.0", (next) => {
       service = next.forWindow(lumine.workspace.getMainWindow());
@@ -30,8 +31,8 @@ describe("Status Bar owned tile teardown", () => {
     await lumine.packages.deactivatePackage("status-bar");
     item.className = "returned-indicator";
     await Promise.resolve();
-    expect(item.classList.contains("status-bar-item")).toBe(false);
-    expect(retired.getLeftTiles()).toEqual([]);
+    assert.equal(item.classList.contains("status-bar-item"), false);
+    assert.deepEqual(retired.getLeftTiles(), []);
   });
 
   it("keeps a reused indicator visible when the previous generation's cleanup arrives later", async () => {
@@ -41,9 +42,9 @@ describe("Status Bar owned tile teardown", () => {
     liveTile = service.addRightTile({ item, priority: 20 });
     oldTile.destroy();
     await Promise.resolve();
-    expect(item.parentElement).toBe(pack.mainModule.statusBar.rightPanel);
-    expect(item.classList.contains("status-bar-item")).toBe(true);
-    expect(service.getRightTiles()).toEqual([liveTile]);
+    assert.equal(item.parentElement, pack.mainModule.statusBar.rightPanel);
+    assert.equal(item.classList.contains("status-bar-item"), true);
+    assert.deepEqual(service.getRightTiles(), [liveTile]);
   });
 
   it("keeps ordinary live tile destruction working on both sides", () => {
@@ -51,9 +52,9 @@ describe("Status Bar owned tile teardown", () => {
     const right = document.createElement("status-bar-tile");
     liveTile = service.addRightTile({ item: right, priority: 20 });
     oldTile.destroy();
-    expect(service.getLeftTiles()).toEqual([]);
-    expect(item.classList.contains("status-bar-item")).toBe(false);
-    expect(service.getRightTiles()).toEqual([liveTile]);
-    expect(right.parentElement).not.toBeNull();
+    assert.deepEqual(service.getLeftTiles(), []);
+    assert.equal(item.classList.contains("status-bar-item"), false);
+    assert.deepEqual(service.getRightTiles(), [liveTile]);
+    assert.notEqual(right.parentElement, null);
   });
 });

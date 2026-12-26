@@ -1,4 +1,6 @@
-const StatusBarView = require("../lib/status-bar-view");
+const { describe, beforeEach, it } = require("node:test");
+const assert = require("node:assert/strict");
+const StatusBarView = require("../../lib/status-bar-view");
 
 describe("StatusBarView", function () {
   let statusBarView = null;
@@ -31,24 +33,24 @@ describe("StatusBarView", function () {
 
       const { leftPanel } = statusBarView;
 
-      expect(leftPanel.children[0].nodeName).toBe("ITEM-VIEW");
-      expect(leftPanel.children[1].nodeName).toBe("ITEM-VIEW");
-      expect(leftPanel.children[2].nodeName).toBe("ITEM-VIEW");
+      assert.equal(leftPanel.children[0].nodeName, "ITEM-VIEW");
+      assert.equal(leftPanel.children[1].nodeName, "ITEM-VIEW");
+      assert.equal(leftPanel.children[2].nodeName, "ITEM-VIEW");
 
-      expect(leftPanel.children[0].model).toBe(testItem1);
-      expect(leftPanel.children[1].model).toBe(testItem3);
-      expect(leftPanel.children[2].model).toBe(testItem2);
+      assert.equal(leftPanel.children[0].model, testItem1);
+      assert.equal(leftPanel.children[1].model, testItem3);
+      assert.equal(leftPanel.children[2].model, testItem2);
 
-      expect(statusBarView.getLeftTiles()).toEqual([tile1, tile3, tile2]);
-      expect(tile1.getPriority()).toBe(10);
-      expect(tile1.getItem()).toBe(testItem1);
+      assert.deepEqual(statusBarView.getLeftTiles(), [tile1, tile3, tile2]);
+      assert.equal(tile1.getPriority(), 10);
+      assert.equal(tile1.getItem(), testItem1);
     });
 
     it("allows the view to be removed", function () {
       const testItem = new TestItem(1);
       const tile = statusBarView.addLeftTile({ item: testItem, priority: 10 });
       tile.destroy();
-      expect(statusBarView.leftPanel.children.length).toBe(0);
+      assert.equal(statusBarView.leftPanel.children.length, 0);
 
       return statusBarView.addLeftTile({ item: testItem, priority: 9 });
     });
@@ -62,8 +64,8 @@ describe("StatusBarView", function () {
         statusBarView.addLeftTile({ item: testItem2 });
 
         const { leftPanel } = statusBarView;
-        expect(leftPanel.children[0].model).toBe(testItem1);
-        expect(leftPanel.children[1].model).toBe(testItem2);
+        assert.equal(leftPanel.children[0].model, testItem1);
+        assert.equal(leftPanel.children[1].model, testItem2);
       }));
   });
 
@@ -79,24 +81,24 @@ describe("StatusBarView", function () {
 
       const { rightPanel } = statusBarView;
 
-      expect(rightPanel.children[0].nodeName).toBe("ITEM-VIEW");
-      expect(rightPanel.children[1].nodeName).toBe("ITEM-VIEW");
-      expect(rightPanel.children[2].nodeName).toBe("ITEM-VIEW");
+      assert.equal(rightPanel.children[0].nodeName, "ITEM-VIEW");
+      assert.equal(rightPanel.children[1].nodeName, "ITEM-VIEW");
+      assert.equal(rightPanel.children[2].nodeName, "ITEM-VIEW");
 
-      expect(rightPanel.children[0].model).toBe(testItem2);
-      expect(rightPanel.children[1].model).toBe(testItem3);
-      expect(rightPanel.children[2].model).toBe(testItem1);
+      assert.equal(rightPanel.children[0].model, testItem2);
+      assert.equal(rightPanel.children[1].model, testItem3);
+      assert.equal(rightPanel.children[2].model, testItem1);
 
-      expect(statusBarView.getRightTiles()).toEqual([tile2, tile3, tile1]);
-      expect(tile1.getPriority()).toBe(10);
-      expect(tile1.getItem()).toBe(testItem1);
+      assert.deepEqual(statusBarView.getRightTiles(), [tile2, tile3, tile1]);
+      assert.equal(tile1.getPriority(), 10);
+      assert.equal(tile1.getItem(), testItem1);
     });
 
     it("allows the view to be removed", function () {
       const testItem = new TestItem(1);
       const disposable = statusBarView.addRightTile({ item: testItem, priority: 10 });
       disposable.destroy();
-      expect(statusBarView.rightPanel.children.length).toBe(0);
+      assert.equal(statusBarView.rightPanel.children.length, 0);
 
       return statusBarView.addRightTile({ item: testItem, priority: 11 });
     });
@@ -110,8 +112,8 @@ describe("StatusBarView", function () {
         statusBarView.addRightTile({ item: testItem2 });
 
         const { rightPanel } = statusBarView;
-        expect(rightPanel.children[0].model).toBe(testItem2);
-        expect(rightPanel.children[1].model).toBe(testItem1);
+        assert.equal(rightPanel.children[0].model, testItem2);
+        assert.equal(rightPanel.children[1].model, testItem1);
       }));
   });
 
@@ -120,14 +122,14 @@ describe("StatusBarView", function () {
       const testItem = new TestItem(1);
       statusBarView.addLeftTile({ item: testItem, priority: 10 });
 
-      expect(statusBarView.leftPanel.children[0].classList).toContain("status-bar-item");
+      assert.ok(statusBarView.leftPanel.children[0].classList.contains("status-bar-item"));
     });
 
     it("stamps it on a right tile's view", function () {
       const testItem = new TestItem(1);
       statusBarView.addRightTile({ item: testItem, priority: 10 });
 
-      expect(statusBarView.rightPanel.children[0].classList).toContain("status-bar-item");
+      assert.ok(statusBarView.rightPanel.children[0].classList.contains("status-bar-item"));
     });
 
     // The bar hands the element back to whoever gave it, so it must not keep
@@ -138,7 +140,7 @@ describe("StatusBarView", function () {
       const element = lumine.views.getView(testItem);
       tile.destroy();
 
-      expect(element.classList).not.toContain("status-bar-item");
+      assert.ok(!element.classList.contains("status-bar-item"));
     });
 
     // A group carries several controls in as one entry. It is a layout box, so
@@ -153,13 +155,13 @@ describe("StatusBarView", function () {
 
       const tile = statusBarView.addLeftTile({ item: group, priority: 10 });
 
-      expect(group.classList).not.toContain("status-bar-item");
-      expect(first.classList).toContain("status-bar-item");
-      expect(second.classList).toContain("status-bar-item");
+      assert.ok(!group.classList.contains("status-bar-item"));
+      assert.ok(first.classList.contains("status-bar-item"));
+      assert.ok(second.classList.contains("status-bar-item"));
 
       tile.destroy();
-      expect(first.classList).not.toContain("status-bar-item");
-      expect(second.classList).not.toContain("status-bar-item");
+      assert.ok(!first.classList.contains("status-bar-item"));
+      assert.ok(!second.classList.contains("status-bar-item"));
     });
 
     // A package rendering through React or etch hands the bar an empty box and
@@ -175,7 +177,7 @@ describe("StatusBarView", function () {
       // would never fire.
       await Promise.resolve();
 
-      expect(late.classList).toContain("status-bar-item");
+      assert.ok(late.classList.contains("status-bar-item"));
     });
 
     // A component that owns its `className` — anything rendered by React or
@@ -190,8 +192,8 @@ describe("StatusBarView", function () {
       element.className = "rendered-again";
       await Promise.resolve();
 
-      expect(element.classList).toContain("status-bar-item");
-      expect(element.classList).toContain("rendered-again");
+      assert.ok(element.classList.contains("status-bar-item"));
+      assert.ok(element.classList.contains("rendered-again"));
     });
 
     it("stamps a group's tile again when its class is rewritten", async function () {
@@ -203,8 +205,8 @@ describe("StatusBarView", function () {
       child.className = "rendered-again";
       await Promise.resolve();
 
-      expect(child.classList).toContain("status-bar-item");
-      expect(group.classList).not.toContain("status-bar-item");
+      assert.ok(child.classList.contains("status-bar-item"));
+      assert.ok(!group.classList.contains("status-bar-item"));
     });
 
     // A tile is the element the bar hosts, never a block nested inside one:
@@ -219,8 +221,8 @@ describe("StatusBarView", function () {
 
       statusBarView.addLeftTile({ item: testItem, priority: 10 });
 
-      expect(element.classList).toContain("status-bar-item");
-      expect(inner.classList).not.toContain("status-bar-item");
+      assert.ok(element.classList.contains("status-bar-item"));
+      assert.ok(!inner.classList.contains("status-bar-item"));
     });
   });
 });

@@ -1,3 +1,5 @@
+const { describe, beforeEach, afterEach, it } = require("node:test");
+const assert = require("node:assert/strict");
 const { Disposable } = require("lumine");
 
 describe("Status bar window contributions", () => {
@@ -27,29 +29,37 @@ describe("Status bar window contributions", () => {
     const shared = service.addRightTile({ windows: "all", create: create(all), priority: 20 });
     leases.push(shared);
     const second = await lumine.workspace.openEditorWindow({ show: false });
-    expect(mainOnly.map((entry) => entry.window)).toEqual([lumine.workspace.getMainWindow()]);
-    expect(all.map((entry) => entry.window)).toEqual(lumine.workspace.getWindows());
-    expect(new Set(all.map((entry) => entry.element)).size).toBe(3);
+    assert.deepEqual(
+      mainOnly.map((entry) => entry.window),
+      [lumine.workspace.getMainWindow()],
+    );
+    assert.deepEqual(
+      all.map((entry) => entry.window),
+      lumine.workspace.getWindows(),
+    );
+    assert.equal(new Set(all.map((entry) => entry.element)).size, 3);
     for (const entry of all) {
-      expect(entry.element.ownerDocument).toBe(entry.window.getDocument());
-      expect(entry.editorContainer).toBe(entry.window.getEditorContainer());
-      expect(
+      assert.equal(entry.element.ownerDocument, entry.window.getDocument());
+      assert.equal(entry.editorContainer, entry.window.getEditorContainer());
+      assert.equal(
         service.getRightTiles(entry.window).some((tile) => tile.getItem() === entry.element),
-      ).toBeTrue();
+        true,
+      );
     }
     await lumine.workspace.releaseEditorWindow(first);
-    expect(disposed).toContain(all[1].element);
+    assert.ok(disposed.includes(all[1].element));
     shared.dispose();
-    expect(
+    assert.equal(
       disposed.filter((element) => all.some((entry) => entry.element === element)).length,
-    ).toBe(3);
+      3,
+    );
     await lumine.workspace.releaseEditorWindow(second);
     await lumine.workspace.openEditorWindow({ show: false });
-    expect(all.length).toBe(3);
+    assert.equal(all.length, 3);
   });
 
-  it("disposes local controllers and prevents an old service reaching a later activation", async () => {
-    const destroyed = jasmine.createSpy("destroyed");
+  it("disposes local controllers and prevents an old service reaching a later activation", async (t) => {
+    const destroyed = t.mock.fn();
     leases.push(
       service.observeWindows(
         (bar, { document }) => {
@@ -64,8 +74,11 @@ describe("Status bar window contributions", () => {
     );
     await lumine.workspace.openEditorWindow({ show: false });
     await lumine.packages.deactivatePackage("status-bar");
-    expect(destroyed).toHaveBeenCalledTimes(2);
+    assert.equal(destroyed.mock.callCount(), 2);
     await lumine.packages.activatePackage("status-bar");
-    expect(() => service.addLeftTile({ create: () => ({}) })).toThrowError(/disposed/);
+    assert.throws(
+      () => service.addLeftTile({ create: () => ({}) }),
+      (error) => error instanceof Error && /disposed/.test(error.message),
+    );
   });
 });
