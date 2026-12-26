@@ -15,7 +15,7 @@ describe("Status Bar package", function () {
   });
 
   describe("@activate()", () =>
-    it("appends only one status bar", async function () {
+    it("appends only one status bar", function () {
       assert.equal(workspaceElement.querySelectorAll("status-bar").length, 1);
       lumine.workspace.getActivePane().splitRight();
       assert.equal(workspaceElement.querySelectorAll("status-bar").length, 1);

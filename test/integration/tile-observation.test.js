@@ -118,10 +118,7 @@ describe("Status bar tile observation", () => {
     await Promise.resolve();
     await Promise.resolve();
     await Promise.resolve();
-    assert.deepEqual(
-      add.mock.calls.map((call) => call.arguments),
-      [["status-bar-item"]],
-    );
+    assert.deepEqual(globalThis.callArgs(add), [["status-bar-item"]]);
     assert.equal(item.classList.contains("status-bar-item"), true);
   });
 
