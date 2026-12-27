@@ -15,6 +15,30 @@ describe("Status bar tile lifetime", () => {
   });
 
   for (const side of ["Left", "Right"]) {
+    it(`uses the mounted ${side.toLowerCase()} neighbor if stamping replaces a tile`, (t) => {
+      const create = () => document.createElement("status-bar-tile");
+      const insert = (item, priority) => bar[`add${side}Tile`]({ item, priority });
+      const panel = view[`${side.toLowerCase()}Panel`];
+      const old = insert(create(), 2);
+      const item = create();
+      const replacement = create();
+      const add = item.classList.add.bind(item.classList);
+      t.mock.method(item.classList, "add", (...names) => {
+        add(...names);
+        old.destroy();
+        insert(replacement, 2);
+      });
+      const lookup = t.mock.method(lumine.views, "getView");
+      insert(item, side === "Left" ? 1 : 3);
+      assert.deepEqual([...panel.children], [item, replacement]);
+      assert.equal(
+        lookup.mock.calls.some(
+          ({ arguments: args }) => args[0] === item || args[0] === replacement,
+        ),
+        false,
+      );
+    });
+
     it(`preserves other ${side.toLowerCase()} tiles when a handle is destroyed twice`, () => {
       const first = document.createElement("status-bar-tile");
       const second = document.createElement("status-bar-tile");

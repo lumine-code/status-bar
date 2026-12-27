@@ -14,6 +14,15 @@ describe("Status bar window contributions", () => {
     await lumine.workspace.discardEditorWindows();
   });
 
+  it("reuses the registered bar without copying the window list for each service", (t) => {
+    const window = lumine.workspace.getMainWindow();
+    const bar = service.forWindow(window);
+    const windows = t.mock.method(lumine.workspace, "getWindows");
+    for (let i = 0; i < 5; i++) assert.equal(service.forWindow(window), bar);
+    assert.equal(windows.mock.callCount(), 0);
+    assert.throws(() => service.forWindow({ isDestroyed: () => false }), /live window/);
+  });
+
   it("defaults to main and creates independent all-window tiles in present and future hosts", async () => {
     const first = await lumine.workspace.openEditorWindow({ show: false });
     const mainOnly = [];
