@@ -52,6 +52,31 @@ describe("Status bar window contributions", () => {
     assert.equal(disposed[1], lumine.workspace.getMainWindow());
   });
 
+  it("destroys the local view even when its panel fails during withdrawal", (t) => {
+    const main = lumine.packages.getActivePackage("status-bar").mainModule;
+    const window = {};
+    const failure = new Error("Cannot detach panel");
+    const view = { destroy: t.mock.fn() };
+    const pending = new Set([() => {}]);
+    main.viewsByWindow.set(window, {
+      pending,
+      view,
+      panel: {
+        destroy() {
+          throw failure;
+        },
+      },
+    });
+    assert.throws(
+      () => main.releaseWindow(window),
+      (error) => error === failure,
+    );
+    main.releaseWindow(window);
+    assert.equal(view.destroy.mock.callCount(), 1);
+    assert.equal(pending.size, 0);
+    assert.equal(main.viewsByWindow.has(window), false);
+  });
+
   it("defaults to main and creates independent all-window tiles in present and future hosts", async () => {
     const first = await lumine.workspace.openEditorWindow({ show: false });
     const mainOnly = [];
