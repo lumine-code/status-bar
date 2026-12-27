@@ -40,7 +40,7 @@ type StatusBar = {
   addRightTile(options: TileOptions): Disposable;
   observeWindows(
     create: (bar: ScopedStatusBar, context: WindowContext) => Disposable,
-    options?: { windows?: "main" | "all" },
+    options?: { windows?: "main" | "all"; deferUntilVisible?: boolean },
   ): Disposable;
   forWindow(window: EditorWindow): ScopedStatusBar;
   getLeftTiles(window?: EditorWindow): Tile[];
@@ -51,6 +51,8 @@ type StatusBar = {
 `create` is required for workspace registrations. `windows` defaults to `"main"`; `"all"` covers current and future editor windows. Every call creates a distinct DOM element and disposable subscriptions for that window. Use `context.editorContainer` for the local file or editor; `context.workspace` exposes shared documents and global editing activity.
 
 `observeWindows` owns a controller that can add, replace and remove several local tiles. Its callback returns a disposable that cleans up those tiles and subscriptions. `forWindow` exposes the same scoped collection when the caller already owns an explicit window lifecycle. Collection queries default to the main window.
+
+By default, `observeWindows` calls the factory synchronously for existing windows, even before the panel is attached. For a controller that only draws a status indicator, pass `deferUntilVisible: true` to wait until each panel first appears. A visible panel still invokes the factory immediately. Closing the window or disposing the registration cancels a pending factory. After creation, the controller survives hiding, showing and moving the bar. Read the latest state inside the factory and keep commands and nonvisual work independent of it. Earlier providers may ignore this option and call the factory immediately.
 
 ## Minimal example
 

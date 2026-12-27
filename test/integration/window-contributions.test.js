@@ -23,6 +23,35 @@ describe("Status bar window contributions", () => {
     assert.throws(() => service.forWindow({ isDestroyed: () => false }), /live window/);
   });
 
+  it("skips a closed hidden window and creates controllers for the remaining visible bars", async () => {
+    lumine.config.set("status-bar.isVisible", false);
+    const retired = await lumine.workspace.openEditorWindow({ show: false });
+    const mounted = [];
+    const disposed = [];
+    const lease = service.observeWindows(
+      (bar, { window }) => {
+        mounted.push(window);
+        assert.equal(bar.element.ownerDocument, window.getDocument());
+        return new Disposable(() => disposed.push(window));
+      },
+      { windows: "all", deferUntilVisible: true },
+    );
+    leases.push(lease);
+    await lumine.workspace.releaseEditorWindow(retired);
+    const next = await lumine.workspace.openEditorWindow({ show: false });
+    assert.equal(mounted.length, 0);
+    lumine.config.set("status-bar.isVisible", true);
+    assert.equal(mounted.length, 2);
+    assert.equal(mounted[0], lumine.workspace.getMainWindow());
+    assert.equal(mounted[1], next);
+    await lumine.workspace.releaseEditorWindow(next);
+    assert.equal(disposed.length, 1);
+    assert.equal(disposed[0], next);
+    lease.dispose();
+    assert.equal(disposed.length, 2);
+    assert.equal(disposed[1], lumine.workspace.getMainWindow());
+  });
+
   it("defaults to main and creates independent all-window tiles in present and future hosts", async () => {
     const first = await lumine.workspace.openEditorWindow({ show: false });
     const mainOnly = [];
