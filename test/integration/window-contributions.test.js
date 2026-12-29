@@ -23,6 +23,58 @@ describe("Status bar window contributions", () => {
     assert.throws(() => service.forWindow({ isDestroyed: () => false }), /live window/);
   });
 
+  it("keeps the detached footer mounted when the main window changes its bar width", async (t) => {
+    const previous = lumine.config.get("status-bar.fullWidth");
+    t.after(() => lumine.config.set("status-bar.fullWidth", previous));
+    const extra = await lumine.workspace.openEditorWindow({ show: false });
+    const footer = service.forWindow(extra);
+    const panel = footer.element.parentElement;
+    const tile = extra.getDocument().createElement("button");
+    footer.addRightTile({ item: tile });
+    tile.focus();
+    assert.equal(extra.getDocument().activeElement, tile);
+    lumine.config.set("status-bar.fullWidth", !previous);
+    assert.equal(footer.element.parentElement, panel);
+    assert.equal(extra.getDocument().activeElement, tile);
+  });
+
+  it("keeps a newer panel if the old panel's teardown changes its host again", () => {
+    globalThis.attachToDOM(lumine.workspace.getElement());
+    const main = lumine.packages.getActivePackage("status-bar").mainModule;
+    const window = lumine.workspace.getMainWindow();
+    const { bottom, footer } = lumine.workspace.panelContainers;
+    const view = service.forWindow(window);
+    const panels = () =>
+      [...bottom.panels, ...footer.panels].filter((panel) => panel.getItem() === view);
+    main.statusBarPanel.onDidDestroy(() => main.attachStatusBar(true, true, window));
+    main.attachStatusBar(false, true, window);
+    assert.equal(panels().length, 1);
+    assert.ok(footer.panels.includes(main.statusBarPanel));
+    assert.equal(view.element.parentElement, main.statusBarPanel.getElement());
+  });
+
+  it("preserves focus in a visible status control across a host change", (t) => {
+    globalThis.attachToDOM(lumine.workspace.getElement());
+    const previous = lumine.config.get("status-bar.fullWidth");
+    t.after(() => lumine.config.set("status-bar.fullWidth", previous));
+    const tile = document.createElement("input");
+    const bar = service.forWindow(lumine.workspace.getMainWindow());
+    bar.addLeftTile({ item: tile });
+    tile.value = "Text sample";
+    tile.focus();
+    tile.setSelectionRange(2, 6);
+    lumine.config.set("status-bar.fullWidth", !previous);
+    assert.equal(document.activeElement, tile);
+    assert.deepEqual([tile.selectionStart, tile.selectionEnd], [2, 6]);
+    const other = document.createElement("button");
+    globalThis.attachToDOM(other);
+    t.after(() => other.remove());
+    const main = lumine.packages.getActivePackage("status-bar").mainModule;
+    main.statusBarPanel.onDidDestroy(() => other.focus());
+    lumine.config.set("status-bar.fullWidth", previous);
+    assert.equal(document.activeElement, other);
+  });
+
   it("skips a closed hidden window and creates controllers for the remaining visible bars", async () => {
     lumine.config.set("status-bar.isVisible", false);
     const retired = await lumine.workspace.openEditorWindow({ show: false });
