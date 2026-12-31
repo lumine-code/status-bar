@@ -16,6 +16,9 @@ status-bar {
   }
 
   .flexbox-repaint-hack {
+    /* All four edges are fixed. A changing cursor or selection count can
+       relayout both tile groups without sizing the whole workspace again. */
+    contain: layout size;
     padding: 0 calc(var(--ui-control-height) / 2);
     position: absolute;
     top: 0;

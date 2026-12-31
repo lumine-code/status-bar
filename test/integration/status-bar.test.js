@@ -135,6 +135,43 @@ describe("Status Bar package", function () {
   });
 
   describe("the 'status-bar' service", function () {
+    it("keeps both panels sized and scrollable when the selection count grows", () => {
+      workspaceElement.style.cssText = "position:fixed;inset:0;width:440px;height:340px";
+      globalThis.attachToDOM(workspaceElement);
+      const label = document.createElement("status-bar-tile");
+      label.textContent = "1:2";
+      const action = document.createElement("button");
+      action.textContent = "Language";
+      const left = statusBarService.addLeftTile({ item: label });
+      const right = statusBarService.addRightTile({ item: action });
+      try {
+        const row = statusBar.querySelector(".flexbox-repaint-hack");
+        const { leftPanel, rightPanel } = statusBar;
+        const expected = action.getBoundingClientRect().right;
+        const cell = label.getBoundingClientRect().width;
+        assert.ok(cell > 0 && action.offsetWidth > 0);
+        assert.ok(getComputedStyle(row).contain.includes("layout"));
+        assert.ok(getComputedStyle(row).contain.includes("size"));
+        label.style.flex = "none";
+        label.style.maxWidth = "none";
+        label.firstChild.data = "12345:678 (35:1000) ".repeat(10);
+        assert.ok(label.offsetWidth > cell);
+        assert.ok(leftPanel.scrollWidth > leftPanel.clientWidth);
+        leftPanel.scrollLeft = leftPanel.scrollWidth;
+        assert.ok(leftPanel.scrollLeft > 0);
+        assert.equal(action.getBoundingClientRect().right, expected);
+        assert.ok(rightPanel.clientWidth > 0);
+        assert.equal(row.clientWidth, statusBar.clientWidth);
+        assert.equal(row.clientHeight, statusBar.clientHeight);
+        label.firstChild.data = "1:2";
+        assert.equal(leftPanel.scrollLeft, 0);
+        assert.equal(label.getBoundingClientRect().width, cell);
+      } finally {
+        left.destroy();
+        right.destroy();
+      }
+    });
+
     it("keeps icon hover areas as tall as text and respects inset theme controls", () => {
       globalThis.attachToDOM(workspaceElement);
       const tiles = [];
